@@ -1,0 +1,4 @@
+MetaTrader5
+pyzmq
+pandas
+python-dotenv

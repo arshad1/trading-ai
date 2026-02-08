@@ -1,0 +1,24 @@
+{
+  "name": "trading-ai",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.2.2",
+    "dotenv": "^17.2.4",
+    "express": "^5.2.1",
+    "open": "^11.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3",
+    "zeromq": "^6.5.0"
+  }
+}

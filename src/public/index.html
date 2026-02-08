@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Trading Bot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent-color: #3b82f6;
+            --success-color: #22c55e;
+            --danger-color: #ef4444;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        h1 {
+            margin: 0;
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.25rem;
+            color: var(--text-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* Controls */
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-right: 10px;
+        }
+
+        input,
+        select {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent-color);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(110%);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-green {
+            background: var(--success-color);
+            color: #fff;
+        }
+
+        .btn-red {
+            background: var(--danger-color);
+            color: #fff;
+        }
+
+        .btn-blue {
+            background: var(--accent-color);
+            color: #fff;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+        }
+
+        #status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            background: #64748b;
+        }
+
+        #status-indicator.running {
+            background: var(--success-color);
+            box-shadow: 0 0 8px var(--success-color);
+        }
+
+        #status-indicator.stopped {
+            background: var(--danger-color);
+        }
+
+        /* Logs - Fixed Wrapping */
+        #logs {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 8px;
+            height: 350px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            border: 1px solid var(--border-color);
+            white-space: pre-wrap;
+            /* CSS3 */
+            white-space: -moz-pre-wrap;
+            /* Mozilla, since 1999 */
+            white-space: -pre-wrap;
+            /* Opera 4-6 */
+            white-space: -o-pre-wrap;
+            /* Opera 7 */
+            word-wrap: break-word;
+            /* Internet Explorer 5.5+ */
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 500;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .analysis-box {
+            background: rgba(59, 130, 246, 0.05);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .analysis-box h3 {
+            margin-top: 0;
+            color: var(--accent-color);
+            font-size: 1.1rem;
+        }
+
+        .analysis-meta {
+            margin-top: 15px;
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>AI Trading Bot</h1>
+            <div class="status-badge">
+                <span id="status-indicator"></span>
+                <span id="status-text">Stopped</span>
+            </div>
+        </header>
+
+        <div class="card">
+            <h2>Controls</h2>
+            <div class="controls-row">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div>
+                        <label for="symbol-select">Symbol</label>
+                        <select id="symbol-select" onchange="changeSymbol()">
+                            <option value="XAUUSD#">Gold (XAUUSD)</option>
+                            <option value="BTCUSD#" selected>Bitcoin (BTCUSD)</option>
+                            <option value="ETHUSD#">Ethereum (ETHUSD)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="exec-mode">Strategy</label>
+                        <select id="exec-mode" onchange="changeMode()">
+                            <option value="MARKET">Market (Instant)</option>
+                            <option value="STOP">Breakout (Stop)</option>
+                            <option value="LIMIT">Pullback (Limit)</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-blue" onclick="testAI()">Test DeepSeek API</button>
+            </div>
+
+            <div class="controls-row" style="justify-content: space-between;">
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-green" onclick="startTrading()">Start Trading</button>
+                    <button class="btn btn-red" onclick="stopTrading()">Stop Trading</button>
+                    <button class="btn btn-blue" onclick="runAnalysis()">Run Analysis Now</button>
+                </div>
+                <button class="btn btn-red" onclick="panicClose()">⚠️ CLOSE ALL TRADES</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 style="margin-bottom: 20px;">Performance (AI Trades)</h2>
+        <div style="display: flex; gap: 40px; justify-content: space-around;">
+            <div style="text-align: center;">
+                <div style="font-size: 0.9rem; color: var(--text-muted);">Total P/L</div>
+                <div id="perf-profit" style="font-size: 1.5rem; font-weight: bold; color: var(--text-muted);">...</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 0.9rem; color: var(--text-muted);">Win Rate</div>
+                <div id="perf-winrate" style="font-size: 1.5rem; font-weight: bold; color: var(--text-muted);">...</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 0.9rem; color: var(--text-muted);">Total Trades</div>
+                <div id="perf-trades" style="font-size: 1.5rem; font-weight: bold; color: var(--text-color);">...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h2>Latest Analysis</h2>
+            <div id="analysis-content">
+                <p style="color: var(--text-muted); font-style: italic;">Waiting for data...</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Open Positions</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Type</th>
+                        <th>Volume</th>
+                        <th>Profit</th>
+                    </tr>
+                </thead>
+                <tbody id="positions-table">
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--text-muted);">No positions</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Logs</h2>
+        <div id="logs"></div>
+    </div>
+    </div>
+
+    <script>
+        async function updateStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+
+                const indicator = document.getElementById('status-indicator');
+                const text = document.getElementById('status-text');
+
+                if (data.isTrading) {
+                    indicator.className = 'running';
+                    text.innerText = 'Running';
+                } else {
+                    indicator.className = 'stopped';
+                    text.innerText = 'Stopped';
+                }
+
+                // Also sync symbol input if different
+                const symbolInput = document.getElementById('symbol-select');
+                if (data.symbol && symbolInput.value !== data.symbol) {
+                    symbolInput.value = data.symbol;
+                }
+
+                // Sync Mode
+                const modeInput = document.getElementById('exec-mode');
+                if (data.mode && modeInput.value !== data.mode) {
+                    modeInput.value = data.mode;
+                }
+            } catch (e) {
+                console.error("Failed to fetch status:", e);
+            }
+        }
+
+        async function startTrading() {
+            await fetch('/api/start', { method: 'POST' });
+            updateStatus();
+            appendLog('Command sent: Start Trading');
+        }
+
+        async function stopTrading() {
+            await fetch('/api/stop', { method: 'POST' });
+            document.getElementById('status-indicator').className = 'stopped';
+            document.getElementById('status-text').innerText = 'Stopped';
+            appendLog('Command sent: Stop Trading');
+        }
+
+        async function runAnalysis() {
+            await fetch('/api/analyze', { method: 'POST' });
+            appendLog('Manual Analysis Triggered');
+        }
+
+        async function panicClose() {
+            if (!confirm("Are you sure you want to close ALL trades?")) return;
+            const res = await fetch('/api/close-all', { method: 'POST' });
+            const data = await res.json();
+            appendLog('Panic Close: ' + JSON.stringify(data));
+        }
+
+        async function changeSymbol() {
+            const symbol = document.getElementById('symbol-select').value;
+            const res = await fetch('/api/symbol', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ symbol })
+            });
+            const data = await res.json();
+            appendLog('Symbol changed: ' + data.symbol);
+        }
+
+        async function changeMode() {
+            const mode = document.getElementById('exec-mode').value;
+            const res = await fetch('/api/mode', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode })
+            });
+            const data = await res.json();
+            appendLog('Mode changed: ' + data.mode);
+        }
+
+        async function testAI() {
+            appendLog('Running AI Test...');
+            const res = await fetch('/api/test-ai', { method: 'POST' });
+            if (res.ok) {
+                const data = await res.json();
+                appendLog('AI Test Success: ' + data.bias);
+            } else {
+                const data = await res.json();
+                appendLog('AI Test Failed: ' + data.error);
+            }
+        }
+
+        function appendLog(msg) {
+            const logs = document.getElementById('logs');
+            // Prepend new log with newline
+            logs.innerText = msg + '\n' + logs.innerText;
+        }
+
+        async function refreshData() {
+            try {
+                // Logs
+                const logsRes = await fetch('/api/logs');
+                const logs = await logsRes.json();
+                document.getElementById('logs').innerText = logs.join('\n');
+
+                // Analysis
+                const analysisRes = await fetch('/api/analysis');
+                const analysis = await analysisRes.json();
+                if (analysis) {
+                    const biasColor = analysis.bias === 'BULLISH' || analysis.bias === 'STRONG_BULLISH' ? 'var(--success-color)' :
+                        analysis.bias === 'BEARISH' || analysis.bias === 'STRONG_BEARISH' ? 'var(--danger-color)' : 'var(--text-muted)';
+
+                    document.getElementById('analysis-content').innerHTML = `
+                        <div class="analysis-box">
+                            <h3 style="color: ${biasColor}">${analysis.bias}</h3>
+                            <p>${analysis.reason}</p>
+                            <div class="analysis-meta">
+                                <span>🎯 TP: ${analysis.tp || '-'}</span>
+                                <span>🛑 SL: ${analysis.sl || '-'}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Positions
+                const posRes = await fetch('/api/positions');
+                const positions = await posRes.json();
+                const tbody = document.getElementById('positions-table');
+                if (positions.data && positions.data.length > 0) {
+                    tbody.innerHTML = positions.data.map(p => `
+                        <tr>
+                            <td>${p.symbol}</td>
+                            <td><span style="color: ${p.type === 'BUY' ? 'var(--success-color)' : 'var(--danger-color)'}; font-weight: bold;">${p.type}</span></td>
+                            <td>${p.volume}</td>
+                            <td style="color:${p.profit >= 0 ? 'var(--success-color)' : 'var(--danger-color)'}; font-weight: bold;">${p.profit}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No positions</td></tr>';
+                }
+
+                // Performance
+                const perfRes = await fetch('/api/performance');
+                const perf = await perfRes.json();
+                if (perf.status === 'success' && perf.data) {
+                    const p = perf.data;
+                    const profitEl = document.getElementById('perf-profit');
+                    profitEl.innerText = '$' + p.total_profit;
+                    profitEl.style.color = p.total_profit >= 0 ? 'var(--success-color)' : 'var(--danger-color)';
+
+                    document.getElementById('perf-winrate').innerText = p.win_rate + '%';
+                    document.getElementById('perf-trades').innerText = p.total_trades;
+                }
+
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        setInterval(refreshData, 2000);
+        setInterval(updateStatus, 5000); // Check status every 5s
+        refreshData();
+        updateStatus();
+    </script>
+</body>
+
+</html>

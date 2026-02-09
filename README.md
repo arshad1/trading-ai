@@ -68,7 +68,7 @@ This is an automated **Scalping Bot** that connects **MetaTrader 5 (MT5)** with 
 3.  **Open Dashboard**: Go to [http://localhost:3000](http://localhost:3000).
 
 4.  **Bot Controls**:
-    *   Select **Symbol** (BTCUSD, XAUUSD, ETHUSD).
+    *   Select **Symbol** (BTCUSD, GOLD.i#, ETHUSD).
     *   Select **Strategy** (Market, Breakout, Pullback).
     *   Click **"Start Trading"** to enable the auto-loop (runs every 2 mins).
     *   Click **"Run Analysis Now"** for a one-off check.

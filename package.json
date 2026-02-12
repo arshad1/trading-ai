@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc",
+    "build": "tsc && xcopy src\\public dist\\public /s /e /y /i",
     "start": "node dist/server.js"
   },
   "keywords": [],

@@ -1,6 +1,8 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+import { getStrategy, strategies } from "./strategies";
+
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
 const API_URL = "https://api.deepseek.com/chat/completions";
 
@@ -17,70 +19,18 @@ export async function analyzeMarket(
     data15m: any[],
     data5m: any[],
     data1m: any[],
-    executionMode: string = "MARKET"
+    executionMode: string = "MARKET",
+    aiModel: string = "deepseek-chat",
+    strategyId: string = "quick_scalp"
 ): Promise<AIAnalysis> {
     if (!DEEPSEEK_API_KEY) {
         return { bias: "NEUTRAL", reason: "Missing DEEPSEEK_API_KEY" };
     }
 
     try {
-        let strategyInfo = "";
-        if (executionMode === "STOP") {
-            strategyInfo = `
-            STRATEGY: BREAKOUT (STOP ORDERS).
-            - You MUST provide an Entry Price that catches momentum.
-            - Buy Stop: Above current price (Break resistance).
-            - Sell Stop: Below current price (Break support).
-            `;
-        } else if (executionMode === "LIMIT") {
-            strategyInfo = `
-            STRATEGY: PULLBACK (LIMIT ORDERS).
-            - You MUST provide an Entry Price for a retracement.
-            - Buy Limit: Below current price (Support retest).
-            - Sell Limit: Above current price (Resistance retest).
-            `;
-        } else {
-            strategyInfo = `
-            STRATEGY: MARKET EXECUTION.
-            - Entry is immediate if conditions match.
-            `;
-        }
-
-        // Construct Prompt
-        const prompt = `
-      You are an expert Crypto Scalper trading the 5-minute chart.
-      Symbol: ${symbol}
-      
-      Timeframes provided: 15 Min (Trend), 5 Min (Structure), 1 Min (Entry).
-      
-      ${strategyInfo}
-
-      Strategy (5M Scalping with SMC):
-      1. Trend (15M): Identify immediate trend. Do not trade against the 15M structure.
-      2. Structure (5M): Look for BOS/CHoCH within the 15M leg.
-      3. Key Levels (5M): Focus on recent Order Blocks and FVGs close to current price.
-      4. Entry (1M): Refine entry using M1 structure shift or volume spike.
-      5. Execution: 
-         - Quick moves. Target recent highs/lows (Liquidity).
-         - Stop Loss must be tight (just below/above the M5/M1 setup).
-      6. Risk Management:
-         - Reward:Risk minimum 2:1.
-         - If market is ranging/slow, return NEUTRAL.
-      
-      Data (Last 10 candles per timeframe):
-      15M: ${JSON.stringify(data15m.slice(-10))}
-      5M: ${JSON.stringify(data5m.slice(-10))}
-      1M: ${JSON.stringify(data1m.slice(-10))}
-      
-      Output strictly in JSON format with no markdown:
-      {
-        "bias": "BULLISH" | "BEARISH" | "NEUTRAL",
-        "entry": number,
-        "sl": number,
-        "tp": number,
-        "reason": "Scalp setup explanation"
-      }
-    `;
+        // Look up strategy by ID, fallback to first strategy
+        const strategy = getStrategy(strategyId) || strategies[0];
+        const prompt = strategy.buildPrompt(symbol, data15m, data5m, data1m, executionMode);
 
         const response = await fetch(API_URL, {
             method: "POST",
@@ -89,7 +39,7 @@ export async function analyzeMarket(
                 "Authorization": `Bearer ${DEEPSEEK_API_KEY}`
             },
             body: JSON.stringify({
-                model: "deepseek-chat",
+                model: aiModel,
                 messages: [
                     { role: "system", content: "You are a helpful assistant that analyzes financial markets." },
                     { role: "user", content: prompt }
@@ -117,5 +67,89 @@ export async function analyzeMarket(
     } catch (error) {
         console.error("AI Analysis Failed:", error);
         return { bias: "NEUTRAL", reason: "Error in analysis" };
+    }
+}
+
+export async function selectBestStrategy(
+    symbol: string,
+    data15m: any[],
+    data5m: any[],
+    aiModel: string = "deepseek-chat",
+    availableStrategies: { id: string; name: string; description: string }[]
+): Promise<{ strategyId: string; reason: string }> {
+    if (!DEEPSEEK_API_KEY) {
+        return { strategyId: "quick_scalp", reason: "Missing API key, defaulting" };
+    }
+
+    try {
+        const strategiesList = availableStrategies.map(s => `- ${s.id}: ${s.name} — ${s.description}`).join("\n");
+
+        const prompt = `
+You are a market condition classifier. Analyze the current market data and select the BEST trading strategy.
+
+Symbol: ${symbol}
+
+Available Strategies:
+${strategiesList}
+
+Market Data (Last 8 candles):
+15M: ${JSON.stringify(data15m.slice(-8).map(c => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close, ema50: c.ema_50, ema200: c.ema_200, rsi: c.rsi })))}
+5M: ${JSON.stringify(data5m.slice(-8).map(c => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close, ema50: c.ema_50, rsi: c.rsi, atr: c.atr })))}
+
+Classification Rules:
+- If EMAs are aligned (50 > 200 or 50 < 200) with clear slope → TRENDING → use "trend_following"
+- If price is bouncing between clear high/low with flat EMAs → RANGING → use "range_trading"
+- If RSI is at extremes (>75 or <25) and price far from EMA → OVEREXTENDED → use "mean_reversion"
+- If ATR is expanding with volume surge and price breaking levels → BREAKOUT → use "breakout_momentum"
+- If market has clear institutional patterns (sweeps, displacement) → SMART MONEY → use "smc_ict"
+- If EMA 50 is flat but ATR is normal → CHANNEL → use "gaussian_channel"
+- If market is choppy/uncertain with no clear condition → SCALP → use "quick_scalp"
+
+Output strictly in JSON format with no markdown:
+{
+  "strategyId": "one of the strategy IDs listed above",
+  "reason": "Brief explanation of market condition detected"
+}`;
+
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${DEEPSEEK_API_KEY}`
+            },
+            body: JSON.stringify({
+                model: aiModel,
+                messages: [
+                    { role: "system", content: "You are a market condition classifier. Output only valid JSON." },
+                    { role: "user", content: prompt }
+                ],
+                temperature: 0.1
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const content = data.choices?.[0]?.message?.content;
+        if (!content) {
+            return { strategyId: "quick_scalp", reason: "No AI response" };
+        }
+
+        const cleanJson = content.replace(/```json/g, "").replace(/```/g, "").trim();
+        const result = JSON.parse(cleanJson);
+
+        // Validate the returned strategy ID exists
+        const validIds = availableStrategies.map(s => s.id);
+        if (!validIds.includes(result.strategyId)) {
+            return { strategyId: "quick_scalp", reason: "AI returned invalid strategy, defaulting" };
+        }
+
+        return result;
+
+    } catch (error) {
+        console.error("Strategy Selection Failed:", error);
+        return { strategyId: "quick_scalp", reason: "Error in strategy selection" };
     }
 }

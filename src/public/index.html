@@ -5,262 +5,1003 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Trading Bot</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --text-color: #e2e8f0;
-            --text-muted: #94a3b8;
-            --accent-color: #3b82f6;
-            --success-color: #22c55e;
-            --danger-color: #ef4444;
-            --border-color: #334155;
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #0f1629;
+            --bg-card: rgba(17, 25, 50, 0.7);
+            --bg-glass: rgba(255, 255, 255, 0.03);
+            --border-glass: rgba(255, 255, 255, 0.06);
+            --border-active: rgba(99, 137, 255, 0.4);
+            --text-primary: #e4e8f1;
+            --text-secondary: #7a829e;
+            --text-muted: #4a5170;
+            --accent: #6389ff;
+            --accent-glow: rgba(99, 137, 255, 0.15);
+            --success: #2dd4a8;
+            --success-glow: rgba(45, 212, 168, 0.15);
+            --danger: #ff5c75;
+            --danger-glow: rgba(255, 92, 117, 0.15);
+            --warning: #ffb545;
+            --gradient-accent: linear-gradient(135deg, #6389ff, #a16bfe);
+            --gradient-success: linear-gradient(135deg, #2dd4a8, #2ca8e0);
+            --gradient-danger: linear-gradient(135deg, #ff5c75, #ff8a5c);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 20px;
-            line-height: 1.6;
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
         }
 
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
+        /* Background Ambience */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 20% 50%, rgba(99, 137, 255, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(161, 107, 254, 0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(45, 212, 168, 0.02) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
         }
 
-        header {
+        /* ═══════════════ LAYOUT ═══════════════ */
+        .app {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ═══════════════ SIDEBAR ═══════════════ */
+        .sidebar {
+            width: 300px;
+            min-width: 300px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-glass);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            margin-bottom: 20px;
+        }
+
+        .sidebar-brand .logo {
+            width: 38px;
+            height: 38px;
+            background: var(--gradient-accent);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            background: var(--gradient-accent);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sidebar-brand small {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .sidebar-section {
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            padding: 12px 12px 6px;
+        }
+
+        /* Strategy Cards */
+        .strategy-card {
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+            background: transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .strategy-card:hover {
+            background: var(--bg-glass);
+            border-color: var(--border-glass);
+        }
+
+        .strategy-card.active {
+            background: var(--accent-glow);
+            border-color: var(--border-active);
+            box-shadow: 0 0 20px rgba(99, 137, 255, 0.08);
+        }
+
+        .strategy-card.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--gradient-accent);
+            border-radius: 0 3px 3px 0;
+        }
+
+        .strategy-card .sc-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .strategy-card .sc-icon {
+            font-size: 1.2rem;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: var(--bg-glass);
+            flex-shrink: 0;
+        }
+
+        .strategy-card .sc-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .strategy-card .sc-desc {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            padding-left: 42px;
+        }
+
+        .strategy-card.active .sc-name {
+            color: var(--accent);
+        }
+
+        /* ═══════════════ MAIN CONTENT ═══════════════ */
+        .main {
+            flex: 1;
+            padding: 24px 28px;
+            overflow-y: auto;
+            height: 100vh;
+        }
+
+        /* Top Bar */
+        .topbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 30px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
         }
 
-        h1 {
-            margin: 0;
-            font-weight: 600;
-            color: var(--accent-color);
-        }
-
-        h2 {
-            margin-top: 0;
-            font-size: 1.25rem;
-            color: var(--text-color);
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-        }
-
-        .card {
-            background: var(--card-bg);
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            margin-bottom: 20px;
-            border: 1px solid var(--border-color);
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr;
+        .topbar-left {
+            display: flex;
+            align-items: center;
             gap: 20px;
+            flex-wrap: wrap;
         }
 
-        @media (min-width: 768px) {
-            .grid {
-                grid-template-columns: 1fr 1fr;
+        .config-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .config-group label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        select,
+        input[type="text"] {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a829e' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 28px;
+            min-width: 140px;
+        }
+
+        select:hover,
+        input[type="text"]:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        select:focus,
+        input[type="text"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(10px);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: all 0.3s;
+        }
+
+        .status-dot.running {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success), 0 0 16px rgba(45, 212, 168, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.stopped {
+            background: var(--danger);
+            box-shadow: 0 0 6px rgba(255, 92, 117, 0.3);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 8px var(--success);
+            }
+
+            50% {
+                opacity: 0.6;
+                box-shadow: 0 0 16px var(--success);
             }
         }
 
-        /* Controls */
-        .controls-row {
+        /* ═══════════════ BUTTONS ═══════════════ */
+        .btn-row {
             display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
             flex-wrap: wrap;
-            gap: 15px;
             align-items: center;
-            margin-bottom: 20px;
+            justify-content: space-between;
         }
 
-        label {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-            margin-right: 10px;
+        .btn-row-left,
+        .btn-row-right {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
-        input,
-        select {
-            background: var(--bg-color);
-            border: 1px solid var(--border-color);
-            color: var(--text-color);
-            padding: 10px 15px;
-            border-radius: 6px;
-            font-family: inherit;
-            font-size: 0.95rem;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        input:focus,
-        select:focus {
-            border-color: var(--accent-color);
-        }
-
-        /* Buttons */
         .btn {
-            padding: 10px 20px;
+            padding: 9px 20px;
             border: none;
-            border-radius: 6px;
+            border-radius: 8px;
             cursor: pointer;
-            font-size: 0.95rem;
+            font-size: 0.82rem;
             font-weight: 600;
-            transition: all 0.2s;
+            font-family: inherit;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             display: inline-flex;
             align-items: center;
-            justify-content: center;
+            gap: 6px;
+            backdrop-filter: blur(4px);
+            letter-spacing: 0.2px;
         }
 
         .btn:hover {
             transform: translateY(-1px);
-            filter: brightness(110%);
         }
 
         .btn:active {
             transform: translateY(0);
         }
 
-        .btn-green {
-            background: var(--success-color);
+        .btn-success {
+            background: var(--gradient-success);
             color: #fff;
+            box-shadow: 0 4px 12px rgba(45, 212, 168, 0.25);
         }
 
-        .btn-red {
-            background: var(--danger-color);
-            color: #fff;
+        .btn-success:hover {
+            box-shadow: 0 6px 20px rgba(45, 212, 168, 0.35);
         }
 
-        .btn-blue {
-            background: var(--accent-color);
+        .btn-danger {
+            background: var(--gradient-danger);
             color: #fff;
+            box-shadow: 0 4px 12px rgba(255, 92, 117, 0.25);
         }
 
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.85rem;
+        .btn-danger:hover {
+            box-shadow: 0 6px 20px rgba(255, 92, 117, 0.35);
+        }
+
+        .btn-accent {
+            background: var(--gradient-accent);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(99, 137, 255, 0.25);
+        }
+
+        .btn-accent:hover {
+            box-shadow: 0 6px 20px rgba(99, 137, 255, 0.35);
+        }
+
+        .btn-ghost {
+            background: var(--bg-glass);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+        }
+
+        .btn-panic {
+            background: rgba(255, 92, 117, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(255, 92, 117, 0.2);
+            font-weight: 700;
+        }
+
+        .btn-panic:hover {
+            background: rgba(255, 92, 117, 0.2);
+            border-color: rgba(255, 92, 117, 0.4);
+            box-shadow: 0 0 20px rgba(255, 92, 117, 0.15);
+        }
+
+        /* ═══════════════ CARDS ═══════════════ */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            padding: 24px;
+            backdrop-filter: blur(20px);
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card h2 {
+            font-size: 0.8rem;
             font-weight: 600;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 18px;
         }
 
-        #status-indicator {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            margin-right: 8px;
-            background: #64748b;
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
         }
 
-        #status-indicator.running {
-            background: var(--success-color);
-            box-shadow: 0 0 8px var(--success-color);
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            padding: 20px;
+            backdrop-filter: blur(20px);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.4s ease;
         }
 
-        #status-indicator.stopped {
-            background: var(--danger-color);
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            border-radius: 2px 2px 0 0;
         }
 
-        /* Logs - Fixed Wrapping */
-        #logs {
-            background: #0f172a;
-            padding: 15px;
-            border-radius: 8px;
-            height: 350px;
-            overflow-y: auto;
-            font-family: 'Consolas', 'Monaco', monospace;
+        .stat-card:nth-child(1)::after {
+            background: var(--gradient-success);
+        }
+
+        .stat-card:nth-child(2)::after {
+            background: var(--gradient-accent);
+        }
+
+        .stat-card:nth-child(3)::after {
+            background: var(--gradient-danger);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        /* Grid layout */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        /* Analysis Box */
+        .analysis-content {
+            min-height: 120px;
+        }
+
+        .analysis-placeholder {
+            color: var(--text-muted);
+            font-style: italic;
             font-size: 0.85rem;
-            color: #94a3b8;
-            border: 1px solid var(--border-color);
-            white-space: pre-wrap;
-            /* CSS3 */
-            white-space: -moz-pre-wrap;
-            /* Mozilla, since 1999 */
-            white-space: -pre-wrap;
-            /* Opera 4-6 */
-            white-space: -o-pre-wrap;
-            /* Opera 7 */
-            word-wrap: break-word;
-            /* Internet Explorer 5.5+ */
+            text-align: center;
+            padding: 40px 0;
         }
 
-        /* Tables */
+        .analysis-box {
+            border-radius: var(--radius-sm);
+            padding: 18px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+        }
+
+        .analysis-bias {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .analysis-bias .badge {
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-bullish {
+            background: var(--success-glow);
+            color: var(--success);
+            border: 1px solid rgba(45, 212, 168, 0.2);
+        }
+
+        .badge-bearish {
+            background: var(--danger-glow);
+            color: var(--danger);
+            border: 1px solid rgba(255, 92, 117, 0.2);
+        }
+
+        .badge-neutral {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-glass);
+        }
+
+        .analysis-reason {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 14px;
+        }
+
+        .analysis-chips {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chip {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+        }
+
+        /* Positions Table */
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.9rem;
         }
 
         th {
             text-align: left;
-            padding: 12px;
+            padding: 10px 14px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
             color: var(--text-muted);
-            border-bottom: 1px solid var(--border-color);
-            font-weight: 500;
+            border-bottom: 1px solid var(--border-glass);
         }
 
         td {
-            padding: 12px;
-            border-bottom: 1px solid var(--border-color);
+            padding: 12px 14px;
+            font-size: 0.82rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.015);
         }
 
         tr:last-child td {
             border-bottom: none;
         }
 
-        .analysis-box {
-            background: rgba(59, 130, 246, 0.05);
-            border: 1px solid rgba(59, 130, 246, 0.2);
-            padding: 20px;
-            border-radius: 8px;
+        .type-buy {
+            color: var(--success);
+            font-weight: 700;
         }
 
-        .analysis-box h3 {
-            margin-top: 0;
-            color: var(--accent-color);
-            font-size: 1.1rem;
+        .type-sell {
+            color: var(--danger);
+            font-weight: 700;
         }
 
-        .analysis-meta {
-            margin-top: 15px;
-            display: flex;
-            gap: 15px;
-            font-size: 0.9rem;
+        /* Logs */
+        .logs-terminal {
+            background: rgba(5, 8, 18, 0.8);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 0.75rem;
+            line-height: 1.8;
             color: var(--text-muted);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .logs-terminal .log-time {
+            color: var(--text-muted);
+        }
+
+        /* ═══════════════ RESPONSIVE ═══════════════ */
+        @media (max-width: 1024px) {
+            .app {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                height: auto;
+                position: relative;
+                flex-direction: row;
+                flex-wrap: wrap;
+                padding: 16px;
+                gap: 8px;
+            }
+
+            .sidebar-brand {
+                width: 100%;
+                margin-bottom: 8px;
+            }
+
+            .sidebar-section {
+                width: 100%;
+                padding: 8px 12px 4px;
+            }
+
+            .strategy-card {
+                flex: 1;
+                min-width: 200px;
+            }
+
+            .strategy-card .sc-desc {
+                display: none;
+            }
+
+            .main {
+                height: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .main {
+                padding: 16px;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Active strategy indicator in topbar */
+        .active-strategy-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: var(--accent-glow);
+            border: 1px solid var(--border-active);
+            color: var(--accent);
+        }
+
+        /* Auto-Strategy Panel */
+        .auto-strategy-panel {
+            margin-top: 8px;
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+        }
+
+        .auto-strategy-panel.active {
+            background: rgba(45, 212, 168, 0.06);
+            border-color: rgba(45, 212, 168, 0.2);
+        }
+
+        .auto-strategy-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .auto-strategy-header span {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .auto-strategy-panel.active .auto-strategy-header span {
+            color: var(--success);
+        }
+
+        /* Toggle Switch */
+        .toggle {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            cursor: pointer;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 22px;
+            transition: all 0.3s;
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            top: 3px;
+            left: 3px;
+            transition: all 0.3s;
+        }
+
+        .toggle input:checked+.toggle-slider {
+            background: rgba(45, 212, 168, 0.25);
+        }
+
+        .toggle input:checked+.toggle-slider::before {
+            transform: translateX(18px);
+            background: var(--success);
+            box-shadow: 0 0 6px var(--success);
+        }
+
+        .interval-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .interval-row label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .interval-input {
+            width: 60px;
+            padding: 5px 8px;
+            font-size: 0.78rem;
+            text-align: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: inherit;
+            outline: none;
+            background-image: none;
+        }
+
+        .interval-input:focus {
+            border-color: var(--accent);
+        }
+
+        .interval-unit {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .sidebar .strategy-card.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .auto-tag {
+            display: inline-block;
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--success);
+            background: var(--success-glow);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 6px;
+        }
+
+        .check-ai-btn {
+            width: 100%;
+            margin-top: 10px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            border: 1px dashed var(--border-active);
+            background: transparent;
+            color: var(--accent);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .check-ai-btn:hover {
+            background: var(--accent-glow);
+        }
+
+        .check-ai-btn.loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .ai-recommendation {
+            margin-top: 8px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            background: rgba(99, 137, 255, 0.06);
+            border: 1px solid rgba(99, 137, 255, 0.2);
+        }
+
+        .ai-rec-label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .ai-rec-strategy {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .ai-rec-reason {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        .ai-rec-apply {
+            width: 100%;
+            padding: 7px;
+            border-radius: 6px;
+            border: none;
+            background: var(--gradient-accent);
+            color: white;
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .ai-rec-apply:hover {
+            opacity: 0.85;
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
-        <header>
-            <h1>AI Trading Bot</h1>
-            <div class="status-badge">
-                <span id="status-indicator"></span>
-                <span id="status-text">Stopped</span>
+    <div class="app">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo">AI</div>
+                <div>
+                    <h1>Trading Bot</h1>
+                    <small>Multi-Strategy Engine</small>
+                </div>
             </div>
-        </header>
 
-        <div class="card">
-            <h2>Controls</h2>
-            <div class="controls-row">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <div>
+            <div class="sidebar-section">AI Strategy</div>
+
+            <!-- Auto-Strategy Panel -->
+            <div class="auto-strategy-panel" id="auto-strategy-panel">
+                <div class="auto-strategy-header">
+                    <span>🤖 Auto-Select</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="auto-strategy-toggle" onchange="toggleAutoStrategy()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="interval-row">
+                    <label>Every</label>
+                    <input type="number" class="interval-input" id="auto-strategy-interval" value="120" min="30"
+                        step="10" onchange="updateAutoInterval()">
+                    <span class="interval-unit">sec</span>
+                </div>
+            </div>
+
+            <!-- Check AI Recommendation -->
+            <button class="check-ai-btn" id="check-ai-btn" onclick="checkBestStrategy()">🔍 Check AI
+                Recommendation</button>
+            <div class="ai-recommendation" id="ai-recommendation" style="display:none">
+                <div class="ai-rec-label">AI Recommends:</div>
+                <div class="ai-rec-strategy" id="ai-rec-strategy"></div>
+                <div class="ai-rec-reason" id="ai-rec-reason"></div>
+                <button class="ai-rec-apply" id="ai-rec-apply" onclick="applyRecommendation()">Apply</button>
+            </div>
+
+            <div id="strategy-list">
+                <!-- Populated by JS -->
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <!-- Top Bar -->
+            <div class="topbar">
+                <div class="topbar-left">
+                    <div class="config-group">
                         <label for="symbol-select">Symbol</label>
                         <select id="symbol-select" onchange="changeSymbol()">
                             <option value="GOLD.i#">Gold (GOLD.i#)</option>
@@ -268,82 +1009,242 @@
                             <option value="ETHUSD#">Ethereum (ETHUSD)</option>
                         </select>
                     </div>
-                    <div>
-                        <label for="exec-mode">Strategy</label>
+                    <div class="config-group">
+                        <label for="exec-mode">Execution</label>
                         <select id="exec-mode" onchange="changeMode()">
                             <option value="MARKET">Market (Instant)</option>
                             <option value="STOP">Breakout (Stop)</option>
                             <option value="LIMIT">Pullback (Limit)</option>
                         </select>
                     </div>
+                    <div class="config-group">
+                        <label for="ai-model">AI Model</label>
+                        <select id="ai-model" onchange="changeAIModel()">
+                            <option value="deepseek-chat">Chat (V3)</option>
+                            <option value="deepseek-reasoner">Reasoner (R1)</option>
+                        </select>
+                    </div>
+                    <div class="config-group">
+                        <label>&nbsp;</label>
+                        <button class="btn btn-ghost" onclick="testAI()">🧪 Test AI</button>
+                    </div>
                 </div>
-                <button class="btn btn-blue" onclick="testAI()">Test DeepSeek API</button>
-            </div>
 
-            <div class="controls-row" style="justify-content: space-between;">
-                <div style="display: flex; gap: 10px;">
-                    <button class="btn btn-green" onclick="startTrading()">Start Trading</button>
-                    <button class="btn btn-red" onclick="stopTrading()">Stop Trading</button>
-                    <button class="btn btn-blue" onclick="runAnalysis()">Run Analysis Now</button>
+                <div class="status-badge">
+                    <span class="status-dot" id="status-indicator"></span>
+                    <span id="status-text">Stopped</span>
                 </div>
-                <button class="btn btn-red" onclick="panicClose()">⚠️ CLOSE ALL TRADES</button>
             </div>
-        </div>
-    </div>
 
-    <div class="card">
-        <h2 style="margin-bottom: 20px;">Performance (AI Trades)</h2>
-        <div style="display: flex; gap: 40px; justify-content: space-around;">
-            <div style="text-align: center;">
-                <div style="font-size: 0.9rem; color: var(--text-muted);">Total P/L</div>
-                <div id="perf-profit" style="font-size: 1.5rem; font-weight: bold; color: var(--text-muted);">...</div>
+            <!-- Action Buttons -->
+            <div class="btn-row">
+                <div class="btn-row-left">
+                    <button class="btn btn-success" onclick="startTrading()">▶ Start Trading</button>
+                    <button class="btn btn-danger" onclick="stopTrading()">⏹ Stop Trading</button>
+                    <button class="btn btn-accent" onclick="runAnalysis()">🔍 Analyze Now</button>
+                </div>
+                <div class="btn-row-right">
+                    <button class="btn btn-panic" onclick="panicClose()">⚠ CLOSE ALL</button>
+                </div>
             </div>
-            <div style="text-align: center;">
-                <div style="font-size: 0.9rem; color: var(--text-muted);">Win Rate</div>
-                <div id="perf-winrate" style="font-size: 1.5rem; font-weight: bold; color: var(--text-muted);">...</div>
-            </div>
-            <div style="text-align: center;">
-                <div style="font-size: 0.9rem; color: var(--text-muted);">Total Trades</div>
-                <div id="perf-trades" style="font-size: 1.5rem; font-weight: bold; color: var(--text-color);">...</div>
-            </div>
-        </div>
-    </div>
 
-    <div class="grid">
-        <div class="card">
-            <h2>Latest Analysis</h2>
-            <div id="analysis-content">
-                <p style="color: var(--text-muted); font-style: italic;">Waiting for data...</p>
+            <!-- Performance Stats -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label">Total P/L</div>
+                    <div class="stat-value" id="perf-profit">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Win Rate</div>
+                    <div class="stat-value" id="perf-winrate">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Trades</div>
+                    <div class="stat-value" id="perf-trades">—</div>
+                </div>
             </div>
-        </div>
 
-        <div class="card">
-            <h2>Open Positions</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Symbol</th>
-                        <th>Type</th>
-                        <th>Volume</th>
-                        <th>Profit</th>
-                    </tr>
-                </thead>
-                <tbody id="positions-table">
-                    <tr>
-                        <td colspan="4" style="text-align: center; color: var(--text-muted);">No positions</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+            <!-- Analysis + Positions Grid -->
+            <div class="content-grid">
+                <div class="card">
+                    <h2>Latest Analysis</h2>
+                    <div id="analysis-content" class="analysis-content">
+                        <div class="analysis-placeholder">Waiting for analysis data...</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>Open Positions</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Type</th>
+                                <th>Volume</th>
+                                <th>Entry</th>
+                                <th>Profit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="positions-table">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 30px 0;">
+                                    No open positions</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
-    <div class="card">
-        <h2>Logs</h2>
-        <div id="logs"></div>
-    </div>
+            <!-- Logs -->
+            <div class="card">
+                <h2>Activity Log</h2>
+                <div id="logs" class="logs-terminal"></div>
+            </div>
+        </main>
     </div>
 
     <script>
+        let activeStrategy = 'quick_scalp';
+
+        // ═══════════════ STRATEGIES ═══════════════
+        async function loadStrategies() {
+            try {
+                const res = await fetch('/api/strategies');
+                const strategies = await res.json();
+                const container = document.getElementById('strategy-list');
+
+                container.innerHTML = strategies.map(s => `
+                    <div class="strategy-card ${s.id === activeStrategy ? 'active' : ''}" 
+                         data-id="${s.id}" onclick="selectStrategy('${s.id}')">
+                        <div class="sc-header">
+                            <div class="sc-icon">${s.icon}</div>
+                            <div class="sc-name">${s.name}</div>
+                        </div>
+                        <div class="sc-desc">${s.description}</div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error('Failed to load strategies:', e);
+            }
+        }
+
+        async function selectStrategy(id) {
+            try {
+                const res = await fetch('/api/strategy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ strategy: id })
+                });
+                const data = await res.json();
+                if (data.status === 'Updated') {
+                    activeStrategy = id;
+                    // Update active states
+                    document.querySelectorAll('.strategy-card').forEach(card => {
+                        card.classList.toggle('active', card.dataset.id === id);
+                    });
+                    appendLog('Strategy changed: ' + id);
+                }
+            } catch (e) {
+                console.error('Failed to set strategy:', e);
+            }
+        }
+
+        // ═══════════════ AUTO-STRATEGY ═══════════════
+        let autoStrategyEnabled = false;
+
+        async function toggleAutoStrategy() {
+            const enabled = document.getElementById('auto-strategy-toggle').checked;
+            const intervalSec = parseInt(document.getElementById('auto-strategy-interval').value) || 120;
+            try {
+                const res = await fetch('/api/auto-strategy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled, intervalSec })
+                });
+                const data = await res.json();
+                autoStrategyEnabled = data.enabled;
+                syncAutoStrategyUI();
+                appendLog('Auto-Strategy ' + (data.enabled ? 'ENABLED' : 'DISABLED') + ' (every ' + data.intervalSec + 's)');
+            } catch (e) {
+                console.error('Auto-strategy toggle failed:', e);
+            }
+        }
+
+        async function updateAutoInterval() {
+            const intervalSec = parseInt(document.getElementById('auto-strategy-interval').value) || 120;
+            if (intervalSec < 30) return;
+            try {
+                await fetch('/api/auto-strategy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ intervalSec })
+                });
+                appendLog('Auto-Strategy interval → ' + intervalSec + 's');
+            } catch (e) {
+                console.error('Interval update failed:', e);
+            }
+        }
+
+        function syncAutoStrategyUI() {
+            const panel = document.getElementById('auto-strategy-panel');
+            const toggle = document.getElementById('auto-strategy-toggle');
+            panel.classList.toggle('active', autoStrategyEnabled);
+            toggle.checked = autoStrategyEnabled;
+
+            // Disable/enable strategy cards
+            document.querySelectorAll('.strategy-card').forEach(card => {
+                card.classList.toggle('disabled', autoStrategyEnabled);
+            });
+        }
+
+        // ═══════════════ CHECK AI RECOMMENDATION ═══════════════
+        let lastRecommendation = null;
+
+        async function checkBestStrategy() {
+            const btn = document.getElementById('check-ai-btn');
+            const recPanel = document.getElementById('ai-recommendation');
+            btn.classList.add('loading');
+            btn.textContent = '⏳ Checking...';
+            recPanel.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/check-strategy', { method: 'POST' });
+                const data = await res.json();
+                lastRecommendation = data.strategyId;
+
+                document.getElementById('ai-rec-strategy').textContent = data.strategyId;
+                document.getElementById('ai-rec-reason').textContent = data.reason;
+                recPanel.style.display = 'block';
+
+                // If already using this strategy, change apply button text
+                const applyBtn = document.getElementById('ai-rec-apply');
+                if (data.strategyId === activeStrategy) {
+                    applyBtn.textContent = '✓ Already Active';
+                    applyBtn.style.opacity = '0.5';
+                    applyBtn.disabled = true;
+                } else {
+                    applyBtn.textContent = 'Apply → ' + data.strategyId;
+                    applyBtn.style.opacity = '1';
+                    applyBtn.disabled = false;
+                }
+
+                appendLog('AI recommends: ' + data.strategyId + ' — ' + data.reason);
+            } catch (e) {
+                console.error('Check strategy failed:', e);
+                appendLog('Check strategy failed');
+            } finally {
+                btn.classList.remove('loading');
+                btn.textContent = '🔍 Check AI Recommendation';
+            }
+        }
+
+        function applyRecommendation() {
+            if (lastRecommendation) {
+                selectStrategy(lastRecommendation);
+                document.getElementById('ai-recommendation').style.display = 'none';
+            }
+        }
+
+        // ═══════════════ STATUS ═══════════════
         async function updateStatus() {
             try {
                 const res = await fetch('/api/status');
@@ -353,29 +1254,48 @@
                 const text = document.getElementById('status-text');
 
                 if (data.isTrading) {
-                    indicator.className = 'running';
+                    indicator.className = 'status-dot running';
                     text.innerText = 'Running';
                 } else {
-                    indicator.className = 'stopped';
+                    indicator.className = 'status-dot stopped';
                     text.innerText = 'Stopped';
                 }
 
-                // Also sync symbol input if different
+                // Sync selects
                 const symbolInput = document.getElementById('symbol-select');
-                if (data.symbol && symbolInput.value !== data.symbol) {
-                    symbolInput.value = data.symbol;
+                if (data.symbol && symbolInput.value !== data.symbol) symbolInput.value = data.symbol;
+
+                const modeInput = document.getElementById('exec-mode');
+                if (data.mode && modeInput.value !== data.mode) modeInput.value = data.mode;
+
+                const modelInput = document.getElementById('ai-model');
+                if (data.aiModel && modelInput.value !== data.aiModel) modelInput.value = data.aiModel;
+
+                // Sync strategy
+                if (data.strategy && data.strategy !== activeStrategy) {
+                    activeStrategy = data.strategy;
+                    document.querySelectorAll('.strategy-card').forEach(card => {
+                        card.classList.toggle('active', card.dataset.id === activeStrategy);
+                    });
                 }
 
-                // Sync Mode
-                const modeInput = document.getElementById('exec-mode');
-                if (data.mode && modeInput.value !== data.mode) {
-                    modeInput.value = data.mode;
+                // Sync auto-strategy
+                if (typeof data.autoStrategy === 'boolean' && data.autoStrategy !== autoStrategyEnabled) {
+                    autoStrategyEnabled = data.autoStrategy;
+                    syncAutoStrategyUI();
+                }
+                if (data.autoStrategyInterval) {
+                    const intInput = document.getElementById('auto-strategy-interval');
+                    if (parseInt(intInput.value) !== data.autoStrategyInterval) {
+                        intInput.value = data.autoStrategyInterval;
+                    }
                 }
             } catch (e) {
-                console.error("Failed to fetch status:", e);
+                console.error('Failed to fetch status:', e);
             }
         }
 
+        // ═══════════════ CONTROLS ═══════════════
         async function startTrading() {
             await fetch('/api/start', { method: 'POST' });
             updateStatus();
@@ -384,7 +1304,7 @@
 
         async function stopTrading() {
             await fetch('/api/stop', { method: 'POST' });
-            document.getElementById('status-indicator').className = 'stopped';
+            document.getElementById('status-indicator').className = 'status-dot stopped';
             document.getElementById('status-text').innerText = 'Stopped';
             appendLog('Command sent: Stop Trading');
         }
@@ -395,10 +1315,10 @@
         }
 
         async function panicClose() {
-            if (!confirm("Are you sure you want to close ALL trades?")) return;
+            if (!confirm('⚠ Are you sure you want to close ALL trades?')) return;
             const res = await fetch('/api/close-all', { method: 'POST' });
             const data = await res.json();
-            appendLog('Panic Close: ' + JSON.stringify(data));
+            appendLog('PANIC CLOSE: ' + JSON.stringify(data));
         }
 
         async function changeSymbol() {
@@ -409,7 +1329,7 @@
                 body: JSON.stringify({ symbol })
             });
             const data = await res.json();
-            appendLog('Symbol changed: ' + data.symbol);
+            appendLog('Symbol → ' + data.symbol);
         }
 
         async function changeMode() {
@@ -420,25 +1340,37 @@
                 body: JSON.stringify({ mode })
             });
             const data = await res.json();
-            appendLog('Mode changed: ' + data.mode);
+            appendLog('Execution → ' + data.mode);
+        }
+
+        async function changeAIModel() {
+            const model = document.getElementById('ai-model').value;
+            const res = await fetch('/api/ai-model', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model })
+            });
+            const data = await res.json();
+            appendLog('AI Model → ' + data.model);
         }
 
         async function testAI() {
-            appendLog('Running AI Test...');
+            appendLog('Testing DeepSeek API...');
             const res = await fetch('/api/test-ai', { method: 'POST' });
             if (res.ok) {
                 const data = await res.json();
-                appendLog('AI Test Success: ' + data.bias);
+                appendLog('AI Test ✓ Bias: ' + data.bias);
             } else {
                 const data = await res.json();
-                appendLog('AI Test Failed: ' + data.error);
+                appendLog('AI Test ✗ Error: ' + data.error);
             }
         }
 
+        // ═══════════════ DATA REFRESH ═══════════════
         function appendLog(msg) {
             const logs = document.getElementById('logs');
-            // Prepend new log with newline
-            logs.innerText = msg + '\n' + logs.innerText;
+            const time = new Date().toLocaleTimeString();
+            logs.innerText = `[${time}] ${msg}\n` + logs.innerText;
         }
 
         async function refreshData() {
@@ -452,16 +1384,27 @@
                 const analysisRes = await fetch('/api/analysis');
                 const analysis = await analysisRes.json();
                 if (analysis) {
-                    const biasColor = analysis.bias === 'BULLISH' || analysis.bias === 'STRONG_BULLISH' ? 'var(--success-color)' :
-                        analysis.bias === 'BEARISH' || analysis.bias === 'STRONG_BEARISH' ? 'var(--danger-color)' : 'var(--text-muted)';
+                    let badgeClass = 'badge-neutral';
+                    let biasIcon = '⏸';
+                    if (analysis.bias === 'BULLISH' || analysis.bias === 'STRONG_BULLISH') {
+                        badgeClass = 'badge-bullish';
+                        biasIcon = '📈';
+                    } else if (analysis.bias === 'BEARISH' || analysis.bias === 'STRONG_BEARISH') {
+                        badgeClass = 'badge-bearish';
+                        biasIcon = '📉';
+                    }
 
                     document.getElementById('analysis-content').innerHTML = `
                         <div class="analysis-box">
-                            <h3 style="color: ${biasColor}">${analysis.bias}</h3>
-                            <p>${analysis.reason}</p>
-                            <div class="analysis-meta">
-                                <span>🎯 TP: ${analysis.tp || '-'}</span>
-                                <span>🛑 SL: ${analysis.sl || '-'}</span>
+                            <div class="analysis-bias">
+                                <span>${biasIcon}</span>
+                                <span class="badge ${badgeClass}">${analysis.bias}</span>
+                            </div>
+                            <div class="analysis-reason">${analysis.reason || 'No reason provided'}</div>
+                            <div class="analysis-chips">
+                                <div class="chip">🎯 Entry: ${analysis.entry || '—'}</div>
+                                <div class="chip">🛑 SL: ${analysis.sl || '—'}</div>
+                                <div class="chip">✅ TP: ${analysis.tp || '—'}</div>
                             </div>
                         </div>
                     `;
@@ -472,16 +1415,21 @@
                 const positions = await posRes.json();
                 const tbody = document.getElementById('positions-table');
                 if (positions.data && positions.data.length > 0) {
-                    tbody.innerHTML = positions.data.map(p => `
-                        <tr>
-                            <td>${p.symbol}</td>
-                            <td><span style="color: ${p.type === 'BUY' ? 'var(--success-color)' : 'var(--danger-color)'}; font-weight: bold;">${p.type}</span></td>
-                            <td>${p.volume}</td>
-                            <td style="color:${p.profit >= 0 ? 'var(--success-color)' : 'var(--danger-color)'}; font-weight: bold;">${p.profit}</td>
-                        </tr>
-                    `).join('');
+                    tbody.innerHTML = positions.data.map(p => {
+                        const typeClass = p.type === 'BUY' ? 'type-buy' : 'type-sell';
+                        const profitColor = p.profit >= 0 ? 'var(--success)' : 'var(--danger)';
+                        return `
+                            <tr>
+                                <td style="font-weight:600; color:var(--text-primary)">${p.symbol}</td>
+                                <td class="${typeClass}">${p.type}</td>
+                                <td>${p.volume}</td>
+                                <td>${p.open_price}</td>
+                                <td style="color:${profitColor}; font-weight:700">$${p.profit.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    }).join('');
                 } else {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No positions</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px 0">No open positions</td></tr>';
                 }
 
                 // Performance
@@ -491,21 +1439,26 @@
                     const p = perf.data;
                     const profitEl = document.getElementById('perf-profit');
                     profitEl.innerText = '$' + p.total_profit;
-                    profitEl.style.color = p.total_profit >= 0 ? 'var(--success-color)' : 'var(--danger-color)';
+                    profitEl.style.color = p.total_profit >= 0 ? 'var(--success)' : 'var(--danger)';
 
-                    document.getElementById('perf-winrate').innerText = p.win_rate + '%';
+                    const winRateEl = document.getElementById('perf-winrate');
+                    winRateEl.innerText = p.win_rate + '%';
+                    winRateEl.style.color = p.win_rate >= 50 ? 'var(--success)' : 'var(--warning)';
+
                     document.getElementById('perf-trades').innerText = p.total_trades;
                 }
 
             } catch (e) {
-                console.error(e);
+                console.error('Refresh error:', e);
             }
         }
 
-        setInterval(refreshData, 2000);
-        setInterval(updateStatus, 5000); // Check status every 5s
+        // ═══════════════ INIT ═══════════════
+        loadStrategies();
         refreshData();
         updateStatus();
+        setInterval(refreshData, 2000);
+        setInterval(updateStatus, 5000);
     </script>
 </body>
 

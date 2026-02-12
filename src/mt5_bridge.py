@@ -19,6 +19,27 @@ def connect_mt5():
     print(f"Connected to MT5: {mt5.terminal_info()}")
     return True
 
+def calculate_indicators(df):
+    # RSI (14)
+    delta = df['close'].diff()
+    gain = (delta.where(delta > 0, 0)).ewm(alpha=1/14, adjust=False).mean()
+    loss = (-delta.where(delta < 0, 0)).ewm(alpha=1/14, adjust=False).mean()
+    rs = gain / loss
+    df['rsi'] = 100 - (100 / (1 + rs))
+
+    # EMA
+    df['ema_50'] = df['close'].ewm(span=50, adjust=False).mean()
+    df['ema_200'] = df['close'].ewm(span=200, adjust=False).mean()
+
+    # ATR (14)
+    high_low = df['high'] - df['low']
+    high_close = (df['high'] - df['close'].shift()).abs()
+    low_close = (df['low'] - df['close'].shift()).abs()
+    tr = pd.concat([high_low, high_close, low_close], axis=1).max(axis=1)
+    df['atr'] = tr.ewm(alpha=1/14, adjust=False).mean()
+
+    return df
+
 def get_data(symbol, timeframe_str, n=100):
     # Ensure symbol is visible
     symbol_info = mt5.symbol_info(symbol)
@@ -55,6 +76,13 @@ def get_data(symbol, timeframe_str, n=100):
     # create a 'volume' column that uses real_volume if available, else tick_volume
     df['volume'] = df.apply(lambda row: row['real_volume'] if row['real_volume'] > 0 else row['tick_volume'], axis=1)
     df['time'] = pd.to_datetime(df['time'], unit='s').dt.strftime('%Y-%m-%d %H:%M:%S')
+    
+    # Calculate Indicators
+    df = calculate_indicators(df)
+    
+    # Fill NaN values (resulting from rolling windows) with 0 or None to avoid JSON errors
+    df = df.fillna(0)
+
     return df.to_dict(orient='records')
 
 def open_trade(action, symbol, lot, sl, tp):
